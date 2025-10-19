@@ -38,7 +38,7 @@
                     <i class="fas fa-chart-line text-lg"></i>
                     <span class="sidebar-text">Grades</span>
                 </a>
-                <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3">
+                <a href="{{ route('student.faculty-reviews.index') }}" class="sidebar-item {{ request()->routeIs('faculty-reviews.*') ? 'active' : '' }} flex items-center space-x-3 px-4 py-3">
                     <i class="fas fa-star text-lg"></i>
                     <span class="sidebar-text">Rate Faculty</span>
                 </a>

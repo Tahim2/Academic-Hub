@@ -41,11 +41,11 @@ class FacultyReview extends Model
     }
 
     /**
-     * Get the faculty profile being reviewed
+     * Get the faculty member being reviewed
      */
     public function faculty()
     {
-        return $this->belongsTo(FacultyProfile::class, 'faculty_id');
+        return $this->belongsTo(User::class, 'faculty_id');
     }
 
     /**

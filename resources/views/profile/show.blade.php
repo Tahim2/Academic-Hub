@@ -322,6 +322,14 @@
             .sidebar {
                 width: 100%;
                 max-width: 320px;
+                top: 0; /* Start from top on mobile */
+                height: 100vh; /* Full height on mobile */
+                z-index: 40; /* Higher z-index for mobile */
+                transform: translateX(-100%); /* Initially hidden */
+            }
+            
+            .sidebar.active {
+                transform: translateX(0); /* Show when active */
             }
             
             .sidebar-overlay {
@@ -331,7 +339,7 @@
                 width: 100%;
                 height: 100%;
                 background: rgba(0, 0, 0, 0.5);
-                z-index: 25;
+                z-index: 35;
                 opacity: 0;
                 visibility: hidden;
                 transition: all 0.3s ease;
@@ -347,6 +355,11 @@
                 padding-left: 1rem;
                 padding-right: 1rem;
             }
+            
+            .main-content.sidebar-expanded,
+            .main-content.sidebar-minimized {
+                margin-left: 0; /* No margin on mobile */
+            }
         }
     </style>
 </head>
@@ -355,8 +368,9 @@
     <nav class="gradient-bg shadow-lg fixed w-full top-0 z-40">
         <div class="container mx-auto px-6 py-4">
             <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-3">
-                    <button onclick="toggleSidebar()" class="lg:hidden text-white/80 hover:text-white transition-colors p-2 rounded-lg hover:bg-white/20">
+                <div class="flex items-center">
+                    <!-- Desktop Sidebar Toggle (shows only on large screens) -->
+                    <button onclick="toggleSidebar()" class="hidden lg:block text-white/80 hover:text-white transition-colors p-2 rounded-lg hover:bg-white/20 mr-2">
                         <i class="fas fa-bars text-xl"></i>
                     </button>
                     <a href="{{ route('dashboard') }}" class="navbar-brand lg:bg-white/20 flex items-center space-x-2">
@@ -364,8 +378,12 @@
                         <span>Academic Hub</span>
                     </a>
                 </div>
-                <div class="flex items-center space-x-4">
-                    <a href="{{ route('profile') }}" class="flex items-center space-x-3 text-white/90 hover:text-white transition-colors group">
+                <div class="flex items-center">
+                    <!-- Mobile Menu Button - ONLY shows on small screens - moved to right side -->
+                    <button onclick="toggleMobileMenu()" class="sm:block md:block lg:hidden xl:hidden text-white/80 hover:text-white transition-colors p-2 rounded-lg hover:bg-white/20 mr-2 border-2 border-white/50">
+                        <i class="fas fa-bars text-xl" id="mobile-menu-icon"></i>
+                    </button>
+                    <a href="{{ route('profile') ?? '#' }}" class="flex items-center text-white/90 hover:text-white transition-colors group">
                         @if($user->profile_picture ?? null)
                             <img src="{{ asset('storage/' . $user->profile_picture) }}" alt="Profile" class="w-8 h-8 rounded-full border-2 border-white/20 group-hover:border-white/40 transition-colors object-cover">
                         @else
@@ -373,8 +391,115 @@
                                 <i class="fas fa-user text-sm"></i>
                             </div>
                         @endif
-                        <span class="text-sm font-medium group-hover:underline">{{ $user->name }}</span>
                     </a>
+                </div>
+            </div>
+            
+            <!-- Mobile Menu Dropdown - ONLY shows on small screens -->
+            <div id="mobile-menu" class="lg:hidden hidden absolute top-full right-0 mt-2 w-72 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xl z-50 max-h-96 overflow-y-auto">
+                <div class="py-2">
+                    @php
+                        $isAdminContext = request()->segment(1) === 'admin';
+                        $dashboardRoute = $isAdminContext ? route('admin.dashboard') : route('dashboard');
+                        
+                        // Temporary debug info
+                        echo "<!-- Debug: Segment1=" . request()->segment(1) . ", Admin=$isAdminContext, Dashboard=$dashboardRoute -->";
+                    @endphp
+                    
+                    <a href="{{ $dashboardRoute }}" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                        <i class="fas fa-home w-5 text-center mr-3 text-blue-600 dark:text-blue-400"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    
+                    @if(($user->role ?? 'student') === 'student')
+                        <a href="{{ route('courses.my-courses') }}" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-book w-5 text-center mr-3 text-green-600 dark:text-green-400"></i>
+                            <span>My Courses</span>
+                        </a>
+                        <a href="{{ route('grades.index') }}" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-chart-line w-5 text-center mr-3 text-purple-600 dark:text-purple-400"></i>
+                            <span>CGPA Tracker</span>
+                        </a>
+                        <a href="{{ route('student.faculty-reviews.index') }}" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-star w-5 text-center mr-3 text-yellow-600 dark:text-yellow-400"></i>
+                            <span>Rate Faculty</span>
+                        </a>
+                        <a href="#" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-download w-5 text-center mr-3 text-indigo-600 dark:text-indigo-400"></i>
+                            <span>Resources</span>
+                        </a>
+                    @elseif(($user->role ?? 'student') === 'faculty')
+                        <a href="#" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-chalkboard-teacher w-5 text-center mr-3 text-blue-600 dark:text-blue-400"></i>
+                            <span>My Classes</span>
+                        </a>
+                        <a href="#" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-users w-5 text-center mr-3 text-green-600 dark:text-green-400"></i>
+                            <span>Students</span>
+                        </a>
+                        <a href="#" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-file-alt w-5 text-center mr-3 text-purple-600 dark:text-purple-400"></i>
+                            <span>Resources</span>
+                        </a>
+                        <a href="#" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-comments w-5 text-center mr-3 text-orange-600 dark:text-orange-400"></i>
+                            <span>Reviews</span>
+                        </a>
+                    @elseif(($user->role ?? 'student') === 'admin')
+                        <a href="{{ route('admin.students.index') }}" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-users w-5 text-center mr-3 text-blue-600 dark:text-blue-400"></i>
+                            <span>Students</span>
+                        </a>
+                        <a href="{{ route('admin.faculty.index') }}" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-chalkboard-teacher w-5 text-center mr-3 text-green-600 dark:text-green-400"></i>
+                            <span>Faculty</span>
+                        </a>
+                        <a href="{{ route('admin.faculty-reviews.index') }}" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-star w-5 text-center mr-3 text-yellow-600 dark:text-yellow-400"></i>
+                            <span>Faculty Reviews</span>
+                        </a>
+                        <a href="#" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-graduation-cap w-5 text-center mr-3 text-purple-600 dark:text-purple-400"></i>
+                            <span>Courses</span>
+                        </a>
+                    @endif
+                    
+                    <div class="border-t border-gray-200 dark:border-gray-700 mt-2 pt-2">
+                        @php
+                            $isAdminContext = request()->segment(1) === 'admin';
+                            $profileRoute = $isAdminContext ? route('admin.profile') : route('profile');
+                            $settingsRoute = $isAdminContext ? route('admin.settings') : route('settings');
+                        @endphp
+                        
+                        <a href="{{ $profileRoute }}" class="flex items-center px-4 py-2 text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 transition-colors">
+                            <i class="fas fa-user w-5 text-center mr-3"></i>
+                            <span>Profile</span>
+                        </a>
+                        <button onclick="toggleNightMode()" class="flex items-center justify-between w-full px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <div class="flex items-center">
+                                <i class="fas fa-moon w-5 text-center mr-3 text-indigo-600 dark:text-indigo-400"></i>
+                                <span>Dark Mode</span>
+                            </div>
+                            <div class="toggle-switch" id="mobileNightModeToggle">
+                                <div class="toggle-slider"></div>
+                            </div>
+                        </button>
+                        <a href="{{ $settingsRoute }}" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-cog w-5 text-center mr-3 text-gray-600 dark:text-gray-400"></i>
+                            <span>Settings</span>
+                        </a>
+                        <a href="#" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-question-circle w-5 text-center mr-3 text-yellow-600 dark:text-yellow-400"></i>
+                            <span>Help & Support</span>
+                        </a>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="flex items-center w-full px-4 py-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                                <i class="fas fa-sign-out-alt w-5 text-center mr-3"></i>
+                                <span>Logout</span>
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>
@@ -409,10 +534,22 @@
         
         <div class="p-6">
             <div class="space-y-2">
-                <a href="{{ route('dashboard') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
-                    <i class="fas fa-home text-lg"></i>
-                    <span class="sidebar-text">Dashboard</span>
-                </a>
+                @if(($user->role ?? 'student') === 'student')
+                    <a href="{{ route('dashboard') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
+                        <i class="fas fa-home text-lg"></i>
+                        <span class="sidebar-text">Dashboard</span>
+                    </a>
+                @elseif(($user->role ?? 'student') === 'faculty')
+                    <a href="{{ route('faculty.dashboard') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
+                        <i class="fas fa-home text-lg"></i>
+                        <span class="sidebar-text">Dashboard</span>
+                    </a>
+                @elseif(($user->role ?? 'student') === 'admin')
+                    <a href="{{ route('admin.dashboard') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
+                        <i class="fas fa-home text-lg"></i>
+                        <span class="sidebar-text">Dashboard</span>
+                    </a>
+                @endif
                 
                 @if(($user->role ?? 'student') === 'student')
                     <a href="{{ route('courses.my-courses') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
@@ -423,7 +560,7 @@
                         <i class="fas fa-chart-line text-lg"></i>
                         <span class="sidebar-text">CGPA Tracker</span>
                     </a>
-                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3">
+                    <a href="{{ route('student.faculty-reviews.index') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
                         <i class="fas fa-star text-lg"></i>
                         <span class="sidebar-text">Rate Faculty</span>
                     </a>
@@ -432,21 +569,17 @@
                         <span class="sidebar-text">Resources</span>
                     </a>
                 @elseif(($user->role ?? 'student') === 'faculty')
-                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3">
+                    <a href="{{ route('faculty.courses') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
                         <i class="fas fa-chalkboard-teacher text-lg"></i>
                         <span class="sidebar-text">My Classes</span>
                     </a>
-                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3">
-                        <i class="fas fa-users text-lg"></i>
-                        <span class="sidebar-text">Students</span>
-                    </a>
-                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3">
-                        <i class="fas fa-file-alt text-lg"></i>
-                        <span class="sidebar-text">Resources</span>
-                    </a>
-                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3">
+                    <a href="{{ route('faculty.reviews') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
                         <i class="fas fa-comments text-lg"></i>
                         <span class="sidebar-text">Reviews</span>
+                    </a>
+                    <a href="{{ route('resources.index') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
+                        <i class="fas fa-upload text-lg"></i>
+                        <span class="sidebar-text">Upload Materials</span>
                     </a>
                 @elseif(($user->role ?? 'student') === 'admin')
                     <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3">
@@ -477,10 +610,22 @@
                             <div class="toggle-slider"></div>
                         </div>
                     </a>
-                    <a href="{{ route('settings') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
-                        <i class="fas fa-cog text-lg"></i>
-                        <span class="sidebar-text">Settings</span>
-                    </a>
+                    @if(($user->role ?? 'student') === 'student')
+                        <a href="{{ route('settings') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
+                            <i class="fas fa-cog text-lg"></i>
+                            <span class="sidebar-text">Settings</span>
+                        </a>
+                    @elseif(($user->role ?? 'student') === 'faculty')
+                        <a href="{{ route('faculty.settings') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
+                            <i class="fas fa-cog text-lg"></i>
+                            <span class="sidebar-text">Settings</span>
+                        </a>
+                    @elseif(($user->role ?? 'student') === 'admin')
+                        <a href="{{ route('admin.settings') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
+                            <i class="fas fa-cog text-lg"></i>
+                            <span class="sidebar-text">Settings</span>
+                        </a>
+                    @endif
                     <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3">
                         <i class="fas fa-question-circle text-lg"></i>
                         <span class="sidebar-text">Help & Support</span>
@@ -507,8 +652,10 @@
                         <h1 class="text-3xl font-bold text-gray-900 mb-4">My Profile</h1>
                         <p class="text-gray-600">Manage your personal information and account settings</p>
                     </div>
-                    <a href="{{ route('profile.edit') }}" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-lg transition duration-300 card-hover">
-                        <i class="fas fa-edit mr-2"></i>Edit Profile
+                    <a href="{{ route('profile.edit') }}" class="group bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-8 py-3 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105 hover:shadow-lg flex items-center">
+                        <i class="fas fa-edit mr-2 group-hover:animate-pulse"></i>
+                        Edit Profile
+                        <i class="fas fa-arrow-right ml-2 opacity-0 group-hover:opacity-100 transform translate-x-0 group-hover:translate-x-1 transition-all duration-300"></i>
                     </a>
                 </div>
             </div>
@@ -560,9 +707,7 @@
                     <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
                         <div class="flex items-center justify-between mb-6">
                             <h3 class="text-xl font-semibold text-gray-900">Personal Information</h3>
-                            <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
-                                <i class="fas fa-edit mr-2"></i>Edit Profile
-                            </button>
+                            <!-- Duplicate Edit Profile button removed for cleaner design -->
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -688,25 +833,89 @@
     </div>
 
     <!-- Footer -->
-    <footer class="bg-white border-t border-gray-200 footer-margin" id="footer">
-        <div class="container mx-auto px-6 py-8">
-            <div class="flex flex-col md:flex-row justify-between items-center">
-                <div class="mb-4 md:mb-0">
-                    <p class="text-gray-600">&copy; 2024 Academic Hub. All rights reserved.</p>
+    <footer class="bg-gray-900 text-white py-12 mt-16 footer-margin" id="footer">
+        <div class="container mx-auto px-4 lg:px-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- About Section -->
+                <div class="space-y-4">
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-graduation-cap text-blue-400 text-2xl"></i>
+                        <h3 class="text-xl font-bold">Academic Hub</h3>
+                    </div>
+                    <p class="text-gray-300 leading-relaxed">
+                        Revolutionizing university education through innovative technology solutions for students, faculty, and administrators.
+                    </p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-blue-400 transition-colors">
+                            <i class="fab fa-facebook-f text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-blue-400 transition-colors">
+                            <i class="fab fa-twitter text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-blue-400 transition-colors">
+                            <i class="fab fa-linkedin-in text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-blue-400 transition-colors">
+                            <i class="fab fa-instagram text-xl"></i>
+                        </a>
+                    </div>
                 </div>
-                <div class="flex space-x-6">
-                    <a href="#" class="text-gray-600 hover:text-blue-600 transition-colors">
-                        <i class="fab fa-facebook-f"></i>
-                    </a>
-                    <a href="#" class="text-gray-600 hover:text-blue-600 transition-colors">
-                        <i class="fab fa-twitter"></i>
-                    </a>
-                    <a href="#" class="text-gray-600 hover:text-blue-600 transition-colors">
-                        <i class="fab fa-instagram"></i>
-                    </a>
-                    <a href="#" class="text-gray-600 hover:text-blue-600 transition-colors">
-                        <i class="fab fa-linkedin-in"></i>
-                    </a>
+                <!-- Quick Links -->
+                <div class="space-y-4">
+                    <h4 class="text-lg font-semibold text-white">Quick Links</h4>
+                    <ul class="space-y-2">
+                        <li><a href="{{ route('dashboard') }}" class="text-gray-300 hover:text-white transition-colors">Dashboard</a></li>
+                        <li><a href="{{ route('courses.my-courses') }}" class="text-gray-300 hover:text-white transition-colors">My Courses</a></li>
+                        <li><a href="{{ route('grades.index') }}" class="text-gray-300 hover:text-white transition-colors">Grades</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition-colors">CGPA Tracker</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition-colors">Help & Support</a></li>
+                    </ul>
+                </div>
+                <!-- Services -->
+                <div class="space-y-4">
+                    <h4 class="text-lg font-semibold text-white">Services</h4>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-300 hover:text-white transition-colors">Course Management</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition-colors">Grade Tracking</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition-colors">Faculty Rating</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition-colors">Resource Sharing</a></li>
+                        <li><a href="#" class="text-gray-300 hover:text-white transition-colors">Academic Analytics</a></li>
+                    </ul>
+                </div>
+                <!-- Contact Info -->
+                <div class="space-y-4">
+                    <h4 class="text-lg font-semibold text-white">Contact Info</h4>
+                    <div class="space-y-3">
+                        <div class="flex items-center space-x-3">
+                            <i class="fas fa-map-marker-alt text-blue-400"></i>
+                            <span class="text-gray-300">Dhanmondi, Dhaka, Bangladesh</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <i class="fas fa-phone text-blue-400"></i>
+                            <span class="text-gray-300">+880 1XXX-XXXXXX</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <i class="fas fa-envelope text-blue-400"></i>
+                            <span class="text-gray-300">info@academichub.edu</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <i class="fas fa-globe text-blue-400"></i>
+                            <span class="text-gray-300">www.academichub.edu</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Bottom Bar -->
+            <div class="border-t border-gray-800 mt-8 pt-8">
+                <div class="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+                    <div class="text-gray-400 text-sm">
+                        &copy; 2025 Academic Hub. All rights reserved. Made with ❤️ by <span class="text-blue-400 font-semibold">blackSquad</span>
+                    </div>
+                    <div class="flex space-x-6 text-sm">
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">Privacy Policy</a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">Terms of Service</a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">Cookie Policy</a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -859,6 +1068,36 @@
                     item.classList.add('active');
                 }
             });
+        });
+
+        // Mobile Menu Functions
+        function toggleMobileMenu() {
+            const mobileMenu = document.getElementById('mobile-menu');
+            const menuIcon = document.getElementById('mobile-menu-icon');
+            
+            mobileMenu.classList.toggle('hidden');
+            
+            // Animate hamburger icon
+            if (mobileMenu.classList.contains('hidden')) {
+                menuIcon.classList.remove('fa-times');
+                menuIcon.classList.add('fa-bars');
+            } else {
+                menuIcon.classList.remove('fa-bars');
+                menuIcon.classList.add('fa-times');
+            }
+        }
+
+        // Close mobile menu when clicking outside
+        document.addEventListener('click', function(event) {
+            const mobileMenu = document.getElementById('mobile-menu');
+            const mobileMenuButton = event.target.closest('button[onclick="toggleMobileMenu()"]');
+            
+            if (!mobileMenu.contains(event.target) && !mobileMenuButton && !mobileMenu.classList.contains('hidden')) {
+                mobileMenu.classList.add('hidden');
+                const menuIcon = document.getElementById('mobile-menu-icon');
+                menuIcon.classList.remove('fa-times');
+                menuIcon.classList.add('fa-bars');
+            }
         });
     </script>
 </body>

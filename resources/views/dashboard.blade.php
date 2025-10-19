@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+<!-- Dashboard FINAL - Mobile Menu Fixed: 2025-08-02 16:30 -->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -315,6 +316,16 @@
                 left: auto;
                 background: rgba(255, 255, 255, 0.2);
             }
+            
+            /* Force hide mobile menu components on desktop */
+            #mobile-menu {
+                display: none !important;
+            }
+            
+            /* Force hide mobile menu button on desktop */
+            button[onclick="toggleMobileMenu()"] {
+                display: none !important;
+            }
         }
         
         /* Mobile Styles */
@@ -322,6 +333,18 @@
             .sidebar {
                 width: 100%;
                 max-width: 320px;
+            }
+            
+            /* Force hide desktop sidebar toggle on mobile */
+            button[onclick="toggleSidebar()"] {
+                display: none !important;
+            }
+            
+            /* Force show mobile menu button on mobile */
+            button[onclick="toggleMobileMenu()"] {
+                display: block !important;
+                background-color: rgba(255, 255, 255, 0.2) !important;
+                border: 2px solid rgba(255, 255, 255, 0.5) !important;
             }
             
             .sidebar-overlay {
@@ -353,19 +376,24 @@
 <body class="bg-gray-50 min-h-screen">
     <!-- Navigation -->
     <nav class="gradient-bg shadow-lg fixed w-full top-0 z-40">
-        <div class="container mx-auto px-6 py-4">
+        <div class="container mx-auto px-6 py-4 relative">
             <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-3">
-                    <button onclick="toggleSidebar()" class="lg:hidden text-white/80 hover:text-white transition-colors p-2 rounded-lg hover:bg-white/20">
+                <div class="flex items-center">
+                    <!-- Desktop Sidebar Toggle - ONLY shows on large screens -->
+                    <button onclick="toggleSidebar()" class="hidden lg:block text-white/80 hover:text-white transition-colors p-2 rounded-lg hover:bg-white/20 mr-2">
                         <i class="fas fa-bars text-xl"></i>
                     </button>
-                    <a href="#" class="navbar-brand lg:bg-white/20 flex items-center space-x-2">
+                    <a href="{{ route('dashboard') }}" class="navbar-brand lg:bg-white/20 flex items-center space-x-2">
                         <i class="fas fa-graduation-cap text-xl"></i>
                         <span>Academic Hub</span>
                     </a>
                 </div>
-                <div class="flex items-center space-x-4">
-                    <a href="{{ route('profile') ?? '#' }}" class="flex items-center space-x-3 text-white/90 hover:text-white transition-colors group">
+                <div class="flex items-center">
+                    <!-- Mobile Menu Button - ONLY shows on small screens - moved to right side -->
+                    <button onclick="toggleMobileMenu()" class="sm:block md:block lg:hidden xl:hidden text-white/80 hover:text-white transition-colors p-2 rounded-lg hover:bg-white/20 mr-2 border-2 border-white/50">
+                        <i class="fas fa-bars text-xl" id="mobile-menu-icon"></i>
+                    </button>
+                    <a href="{{ route('profile') ?? '#' }}" class="flex items-center text-white/90 hover:text-white transition-colors group">
                         @if($user->profile_picture ?? null)
                             <img src="{{ asset('storage/' . $user->profile_picture) }}" alt="Profile" class="w-8 h-8 rounded-full border-2 border-white/20 group-hover:border-white/40 transition-colors object-cover">
                         @else
@@ -373,17 +401,109 @@
                                 <i class="fas fa-user text-sm"></i>
                             </div>
                         @endif
-                        <span class="text-sm font-medium group-hover:underline">{{ $user->name ?? 'Test User' }}</span>
                     </a>
+                </div>
+            </div>
+            
+            <!-- Mobile Menu Dropdown - ONLY shows on small screens -->
+            <div id="mobile-menu" class="lg:hidden hidden absolute top-full right-0 mt-2 w-72 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xl z-50 max-h-96 overflow-y-auto">
+                <div class="py-2">
+                    <a href="{{ route('dashboard') }}" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                        <i class="fas fa-home w-5 text-center mr-3 text-blue-600 dark:text-blue-400"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    
+                    @if(($user->role ?? 'student') === 'student')
+                        <a href="{{ route('student.courses.my-courses') }}" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-book w-5 text-center mr-3 text-green-600 dark:text-green-400"></i>
+                            <span>My Courses</span>
+                        </a>
+                        <a href="{{ route('student.grades.index') }}" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-chart-line w-5 text-center mr-3 text-purple-600 dark:text-purple-400"></i>
+                            <span>CGPA Tracker</span>
+                        </a>
+                        <a href="{{ route('faculty-reviews') }}" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-star w-5 text-center mr-3 text-yellow-600 dark:text-yellow-400"></i>
+                            <span>Rate Faculty</span>
+                        </a>
+                        <a href="{{ route('resources.index') }}" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-download w-5 text-center mr-3 text-indigo-600 dark:text-indigo-400"></i>
+                            <span>Resources</span>
+                        </a>
+                    @elseif(($user->role ?? 'student') === 'faculty')
+                        <a href="#" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-chalkboard-teacher w-5 text-center mr-3 text-blue-600 dark:text-blue-400"></i>
+                            <span>My Classes</span>
+                        </a>
+                        <a href="#" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-users w-5 text-center mr-3 text-green-600 dark:text-green-400"></i>
+                            <span>Students</span>
+                        </a>
+                        <a href="#" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-file-alt w-5 text-center mr-3 text-purple-600 dark:text-purple-400"></i>
+                            <span>Resources</span>
+                        </a>
+                        <a href="#" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-comments w-5 text-center mr-3 text-orange-600 dark:text-orange-400"></i>
+                            <span>Reviews</span>
+                        </a>
+                    @elseif(($user->role ?? 'student') === 'admin')
+                        <a href="#" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-users-cog w-5 text-center mr-3 text-red-600 dark:text-red-400"></i>
+                            <span>Manage Users</span>
+                        </a>
+                        <a href="#" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-building w-5 text-center mr-3 text-blue-600 dark:text-blue-400"></i>
+                            <span>Departments</span>
+                        </a>
+                        <a href="#" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-graduation-cap w-5 text-center mr-3 text-green-600 dark:text-green-400"></i>
+                            <span>Courses</span>
+                        </a>
+                        <a href="#" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-chart-bar w-5 text-center mr-3 text-purple-600 dark:text-purple-400"></i>
+                            <span>Analytics</span>
+                        </a>
+                    @endif
+                    
+                    <div class="border-t border-gray-200 dark:border-gray-700 mt-2 pt-2">
+                        <a href="{{ route('profile') }}" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-user w-5 text-center mr-3 text-blue-600 dark:text-blue-400"></i>
+                            <span>Profile</span>
+                        </a>
+                        <button onclick="toggleNightMode()" class="flex items-center justify-between w-full px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <div class="flex items-center">
+                                <i class="fas fa-moon w-5 text-center mr-3 text-indigo-600 dark:text-indigo-400"></i>
+                                <span>Dark Mode</span>
+                            </div>
+                            <div class="toggle-switch" id="mobileNightModeToggle">
+                                <div class="toggle-slider"></div>
+                            </div>
+                        </button>
+                        <a href="{{ route('settings') }}" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-cog w-5 text-center mr-3 text-gray-600 dark:text-gray-400"></i>
+                            <span>Settings</span>
+                        </a>
+                        <a href="#" class="flex items-center px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-question-circle w-5 text-center mr-3 text-yellow-600 dark:text-yellow-400"></i>
+                            <span>Help & Support</span>
+                        </a>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="flex items-center w-full px-4 py-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                                <i class="fas fa-sign-out-alt w-5 text-center mr-3"></i>
+                                <span>Logout</span>
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>
     </nav>
+    
+    <!-- Navigation and sidebar are already present. All duplicate nav/dark mode and unnecessary sections above the welcome user section have been removed for a clean, professional look. -->
 
-    <!-- Sidebar Overlay for Mobile -->
-    <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
-
-    <!-- Sidebar -->
+    <!-- Sidebar (single, consistent) -->
     <div id="sidebar" class="sidebar sidebar-bg">
         <div class="sidebar-header">
             <div class="flex items-center justify-between">
@@ -406,28 +526,26 @@
                 </div>
             </div>
         </div>
-        
         <div class="p-6">
             <div class="space-y-2">
-                <a href="{{ route('dashboard') }}" class="sidebar-item active flex items-center space-x-3 px-4 py-3">
+                <a href="{{ route('dashboard') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
                     <i class="fas fa-home text-lg"></i>
                     <span class="sidebar-text">Dashboard</span>
                 </a>
-                
                 @if(($user->role ?? 'student') === 'student')
-                    <a href="{{ route('courses.my-courses') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
+                    <a href="{{ route('student.courses.my-courses') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
                         <i class="fas fa-book text-lg"></i>
                         <span class="sidebar-text">My Courses</span>
                     </a>
-                    <a href="{{ route('grades.index') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
+                    <a href="{{ route('student.grades.index') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
                         <i class="fas fa-chart-line text-lg"></i>
                         <span class="sidebar-text">CGPA Tracker</span>
                     </a>
-                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3">
+                    <a href="{{ route('faculty-reviews') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
                         <i class="fas fa-star text-lg"></i>
                         <span class="sidebar-text">Rate Faculty</span>
                     </a>
-                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3">
+                    <a href="{{ route('resources.index') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
                         <i class="fas fa-download text-lg"></i>
                         <span class="sidebar-text">Resources</span>
                     </a>
@@ -466,7 +584,6 @@
                         <span class="sidebar-text">Analytics</span>
                     </a>
                 @endif
-                
                 <div class="border-t border-gray-200 pt-4 mt-4">
                     <a href="{{ route('profile') }}" class="sidebar-item flex items-center space-x-3 px-4 py-3">
                         <i class="fas fa-user text-lg"></i>
@@ -504,189 +621,88 @@
     <!-- Main Content -->
     <div class="main-content" id="mainContent">
         <div class="container mx-auto px-4 lg:px-6 py-8">
-            <!-- Hero Section -->
-            <div class="text-center mb-12 animate-fade-in">
-                <h1 class="text-3xl lg:text-4xl font-bold text-gray-900 mb-4">
-                    Welcome to Academic Hub, {{ $user->name ?? 'Test User' }}!
-                </h1>
-                <p class="text-lg text-gray-600 max-w-2xl mx-auto">
-                    Your comprehensive platform for faculty reviews, academic resources, and CGPA tracking.
-                </p>
-                <div class="mt-6">
-                    <span class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-full">
-                        <i class="fas fa-user-graduate mr-2"></i>
-                        {{ ucfirst($user->role ?? 'student') }} Dashboard
-                    </span>
+            <!-- Dashboard Header -->
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold text-gray-900 mb-4">Welcome, {{ $user->name ?? 'User' }}!</h1>
+                <p class="text-gray-600">Your personalized dashboard for academic progress, resources, and platform features.</p>
+            </div>
+
+            <!-- Dashboard Summary Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <!-- CGPA -->
+                <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
+                    <div class="flex items-center">
+                        <div class="bg-blue-100 p-3 rounded-lg">
+                            <i class="fas fa-chart-line text-blue-600 text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm text-gray-600">CGPA</p>
+                            <p class="text-2xl font-bold text-gray-900">{{ number_format($cgpa ?? 0, 2) }}</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Total Courses -->
+                <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
+                    <div class="flex items-center">
+                        <div class="bg-green-100 p-3 rounded-lg">
+                            <i class="fas fa-book text-green-600 text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm text-gray-600">Total Courses</p>
+                            <p class="text-2xl font-bold text-gray-900">{{ $totalCourses ?? 0 }}</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Current Semester -->
+                <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
+                    <div class="flex items-center">
+                        <div class="bg-purple-100 p-3 rounded-lg">
+                            <i class="fas fa-calendar-check text-purple-600 text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm text-gray-600">Current Semester</p>
+                            <p class="text-2xl font-bold text-gray-900">{{ $completedSemesters ?? 0 }}</p>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <!-- Features Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 mb-12">
-                <!-- Faculty Reviews -->
-                <div class="bg-white rounded-xl shadow-lg p-6 lg:p-8 card-hover animate-fade-in">
+            <!-- Dashboard Features Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+                <!-- My Courses -->
+                <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
                     <div class="bg-blue-100 w-16 h-16 rounded-lg flex items-center justify-center mb-6">
-                        <i class="fas fa-star text-blue-600 text-2xl"></i>
+                        <i class="fas fa-book text-blue-600 text-2xl"></i>
                     </div>
-                    <h3 class="text-xl font-bold text-gray-900 mb-4">Faculty Reviews</h3>
-                    <p class="text-gray-600 mb-6">Rate and review faculty members based on specific courses. Help fellow students make informed decisions.</p>
-                    <button class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-lg transition-colors">
-                        <i class="fas fa-star mr-2"></i>
-                        {{ ($user->role ?? 'student') === 'student' ? 'Browse Reviews' : 'View My Reviews' }}
-                    </button>
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">My Courses</h3>
+                    <p class="text-gray-600 mb-6">View and manage your enrolled courses, track progress, and access course details.</p>
+                    <a href="{{ route('student.courses.my-courses') }}" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-lg transition-colors text-center inline-block">
+                        Go to My Courses
+                    </a>
                 </div>
-
-                <!-- Resource Hub -->
-                <div class="bg-white rounded-xl shadow-lg p-6 lg:p-8 card-hover animate-fade-in" style="animation-delay: 0.2s;">
-                    <div class="bg-purple-100 w-16 h-16 rounded-lg flex items-center justify-center mb-6">
-                        <i class="fas fa-cloud text-purple-600 text-2xl"></i>
-                    </div>
-                    <h3 class="text-xl font-bold text-gray-900 mb-4">Resource Hub</h3>
-                    <p class="text-gray-600 mb-6">Access and share academic resources organized by course. Powered by Google Drive integration.</p>
-                    <button class="w-full bg-purple-600 hover:bg-purple-700 text-white font-medium py-3 px-4 rounded-lg transition-colors">
-                        <i class="fas fa-cloud-download-alt mr-2"></i>
-                        Access Resources
-                    </button>
-                </div>
-
                 <!-- CGPA Tracker -->
-                <div class="bg-white rounded-xl shadow-lg p-6 lg:p-8 card-hover animate-fade-in" style="animation-delay: 0.4s;">
+                <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
                     <div class="bg-green-100 w-16 h-16 rounded-lg flex items-center justify-center mb-6">
                         <i class="fas fa-chart-line text-green-600 text-2xl"></i>
                     </div>
                     <h3 class="text-xl font-bold text-gray-900 mb-4">CGPA Tracker</h3>
-                    <p class="text-gray-600 mb-6">Track your academic progress with automated CGPA calculations and semester-wise analysis.</p>
-                    <button class="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-3 px-4 rounded-lg transition-colors">
-                        <i class="fas fa-chart-line mr-2"></i>
-                        Track Progress
-                    </button>
+                    <p class="text-gray-600 mb-6">Monitor your academic performance with automated CGPA calculations and analytics.</p>
+                    <a href="{{ route('student.grades.index') }}" class="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-3 px-4 rounded-lg transition-colors text-center inline-block">
+                        Track CGPA
+                    </a>
+                </div>
+                <!-- Resources -->
+                <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
+                    <div class="bg-purple-100 w-16 h-16 rounded-lg flex items-center justify-center mb-6">
+                        <i class="fas fa-cloud text-purple-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">Resource Hub</h3>
+                    <p class="text-gray-600 mb-6">Access and share academic resources, notes, and study materials.</p>
+                    <a href="{{ route('resources.index') }}" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-medium py-3 px-4 rounded-lg transition-colors text-center inline-block">
+                        Access Resources
+                    </a>
                 </div>
             </div>
-
-            <!-- Role-specific Content -->
-            <div class="bg-white rounded-xl shadow-lg p-6 lg:p-8 animate-fade-in" style="animation-delay: 0.6s;">
-                <h2 class="text-2xl font-bold text-gray-900 mb-6">
-                    <i class="fas fa-user-graduate mr-2"></i>
-                    {{ ucfirst($user->role ?? 'student') }} Features
-                </h2>
-                
-                @if(($user->role ?? 'student') === 'student')
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div class="bg-blue-50 p-6 rounded-lg">
-                            <h3 class="font-semibold text-blue-900 mb-2">
-                                <i class="fas fa-star mr-2"></i>
-                                Review Faculty
-                            </h3>
-                            <p class="text-blue-800 text-sm">Share your experience with professors and help other students make informed course selections.</p>
-                        </div>
-                        <div class="bg-purple-50 p-6 rounded-lg">
-                            <h3 class="font-semibold text-purple-900 mb-2">
-                                <i class="fas fa-upload mr-2"></i>
-                                Upload Resources
-                            </h3>
-                            <p class="text-purple-800 text-sm">Share notes, past papers, and study materials with your classmates through Google Drive.</p>
-                        </div>
-                        <div class="bg-green-50 p-6 rounded-lg">
-                            <h3 class="font-semibold text-green-900 mb-2">
-                                <i class="fas fa-calculator mr-2"></i>
-                                Track CGPA
-                            </h3>
-                            <p class="text-green-800 text-sm">Monitor your academic performance with automated grade calculations and progress tracking.</p>
-                        </div>
-                        <div class="bg-yellow-50 p-6 rounded-lg">
-                            <h3 class="font-semibold text-yellow-900 mb-2">
-                                <i class="fas fa-download mr-2"></i>
-                                Access Resources
-                            </h3>
-                            <p class="text-yellow-800 text-sm">Download study materials, notes, and past papers shared by other students.</p>
-                        </div>
-                    </div>
-                @elseif(($user->role ?? 'student') === 'faculty')
-                <div class="grid md:grid-cols-2 gap-6">
-                    <div class="bg-blue-50 p-6 rounded-lg">
-                        <h3 class="font-semibold text-blue-900 mb-2">
-                            <i class="fas fa-eye mr-2"></i>
-                            View Reviews
-                        </h3>
-                        <p class="text-blue-800 text-sm">See what students are saying about your courses and teaching methods.</p>
-                    </div>
-                    <div class="bg-purple-50 p-6 rounded-lg">
-                        <h3 class="font-semibold text-purple-900 mb-2">
-                            <i class="fas fa-user-check mr-2"></i>
-                            Verify Profile
-                        </h3>
-                        <p class="text-purple-800 text-sm">Maintain and verify your faculty profile information for students to find you.</p>
-                    </div>
-                    <div class="bg-green-50 p-6 rounded-lg">
-                        <h3 class="font-semibold text-green-900 mb-2">
-                            <i class="fas fa-share mr-2"></i>
-                            Share Resources
-                        </h3>
-                        <p class="text-green-800 text-sm">Upload course materials, lecture notes, and resources for your students.</p>
-                    </div>
-                    <div class="bg-yellow-50 p-6 rounded-lg">
-                        <h3 class="font-semibold text-yellow-900 mb-2">
-                            <i class="fas fa-comments mr-2"></i>
-                            Engage Students
-                        </h3>
-                        <p class="text-yellow-800 text-sm">Respond to reviews and engage with your students through the platform.</p>
-                    </div>
-                </div>
-            @else
-                <div class="grid md:grid-cols-2 gap-6">
-                    <div class="bg-red-50 p-6 rounded-lg">
-                        <h3 class="font-semibold text-red-900 mb-2">
-                            <i class="fas fa-users-cog mr-2"></i>
-                            Manage Users
-                        </h3>
-                        <p class="text-red-800 text-sm">Oversee user accounts, roles, and permissions across the platform.</p>
-                    </div>
-                    <div class="bg-purple-50 p-6 rounded-lg">
-                        <h3 class="font-semibold text-purple-900 mb-2">
-                            <i class="fas fa-shield-alt mr-2"></i>
-                            Moderate Content
-                        </h3>
-                        <p class="text-purple-800 text-sm">Review and moderate faculty reviews, resources, and user-generated content.</p>
-                    </div>
-                    <div class="bg-green-50 p-6 rounded-lg">
-                        <h3 class="font-semibold text-green-900 mb-2">
-                            <i class="fas fa-folder mr-2"></i>
-                            Manage Resources
-                        </h3>
-                        <p class="text-green-800 text-sm">Organize Google Drive folders and manage resource access permissions.</p>
-                    </div>
-                    <div class="bg-blue-50 p-6 rounded-lg">
-                        <h3 class="font-semibold text-blue-900 mb-2">
-                            <i class="fas fa-chart-bar mr-2"></i>
-                            System Analytics
-                        </h3>
-                        <p class="text-blue-800 text-sm">View platform usage statistics and analytics for system optimization.</p>
-                    </div>
-                </div>
-            @endif
-        </div>
-
-        <!-- Coming Soon -->
-        <div class="bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl shadow-lg p-8 text-white text-center mt-8 animate-fade-in" style="animation-delay: 0.8s;">
-            <h2 class="text-2xl font-bold mb-4">
-                <i class="fas fa-rocket mr-2"></i>
-                Coming Soon
-            </h2>
-            <p class="text-lg mb-6">We're working hard to bring you these amazing features. Stay tuned for updates!</p>
-            <div class="grid md:grid-cols-3 gap-4 text-sm">
-                <div class="bg-white/20 p-4 rounded-lg">
-                    <i class="fas fa-mobile-alt text-2xl mb-2"></i>
-                    <p>Mobile App</p>
-                </div>
-                <div class="bg-white/20 p-4 rounded-lg">
-                    <i class="fas fa-bell text-2xl mb-2"></i>
-                    <p>Notifications</p>
-                </div>
-                <div class="bg-white/20 p-4 rounded-lg">
-                    <i class="fas fa-robot text-2xl mb-2"></i>
-                    <p>AI Recommendations</p>
-                </div>
-            </div>
-        </div>
         </div>
     </div>
 
@@ -724,8 +740,8 @@
                     <h4 class="text-lg font-semibold text-white">Quick Links</h4>
                     <ul class="space-y-2">
                         <li><a href="{{ route('dashboard') }}" class="text-gray-300 hover:text-white transition-colors">Dashboard</a></li>
-                        <li><a href="#" class="text-gray-300 hover:text-white transition-colors">Faculty Reviews</a></li>
-                        <li><a href="#" class="text-gray-300 hover:text-white transition-colors">Resources</a></li>
+                        <li><a href="{{ route('courses.my-courses') }}" class="text-gray-300 hover:text-white transition-colors">My Courses</a></li>
+                        <li><a href="{{ route('grades.index') }}" class="text-gray-300 hover:text-white transition-colors">Grades</a></li>
                         <li><a href="#" class="text-gray-300 hover:text-white transition-colors">CGPA Tracker</a></li>
                         <li><a href="#" class="text-gray-300 hover:text-white transition-colors">Help & Support</a></li>
                     </ul>
@@ -786,14 +802,31 @@
     <script>
         let isMinimized = false;
         
+        function toggleMobileMenu() {
+            const mobileMenu = document.getElementById('mobile-menu');
+            const menuIcon = document.getElementById('mobile-menu-icon');
+            
+            // Toggle the hidden class
+            mobileMenu.classList.toggle('hidden');
+            
+            // Toggle icon
+            if (mobileMenu.classList.contains('hidden')) {
+                menuIcon.classList.remove('fa-times');
+                menuIcon.classList.add('fa-bars');
+            } else {
+                menuIcon.classList.remove('fa-bars');
+                menuIcon.classList.add('fa-times');
+            }
+        }
+        
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebar-overlay');
             
             sidebar.classList.toggle('active');
             
-            // Handle overlay for mobile
-            if (window.innerWidth < 1024) {
+            // Handle overlay for desktop
+            if (window.innerWidth >= 1024) {
                 overlay.classList.toggle('active');
             }
         }
@@ -830,9 +863,11 @@
 
         function toggleNightMode() {
             const toggle = document.getElementById('nightModeToggle');
+            const mobileToggle = document.getElementById('mobileNightModeToggle');
             const body = document.body;
             
             toggle.classList.toggle('active');
+            if (mobileToggle) mobileToggle.classList.toggle('active');
             body.classList.toggle('dark');
             
             // Save preference to localStorage
@@ -847,7 +882,22 @@
             if (nightMode === 'true') {
                 document.body.classList.add('dark');
                 document.getElementById('nightModeToggle').classList.add('active');
+                const mobileToggle = document.getElementById('mobileNightModeToggle');
+                if (mobileToggle) mobileToggle.classList.add('active');
             }
+            
+            // Close mobile menu when clicking outside
+            document.addEventListener('click', function(event) {
+                const mobileMenu = document.getElementById('mobile-menu');
+                const mobileMenuButton = event.target.closest('button[onclick="toggleMobileMenu()"]');
+                const isClickInsideMenu = mobileMenu.contains(event.target);
+                
+                if (!mobileMenuButton && !isClickInsideMenu && !mobileMenu.classList.contains('hidden')) {
+                    mobileMenu.classList.add('hidden');
+                    document.getElementById('mobile-menu-icon').classList.remove('fa-times');
+                    document.getElementById('mobile-menu-icon').classList.add('fa-bars');
+                }
+            });
             
             // Initialize sidebar state on desktop
             if (window.innerWidth >= 1024) {
@@ -916,11 +966,15 @@
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {
             anchor.addEventListener('click', function (e) {
                 e.preventDefault();
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) {
-                    target.scrollIntoView({
-                        behavior: 'smooth'
-                    });
+                const href = this.getAttribute('href');
+                // Only proceed if href is not just "#" and is a valid selector
+                if (href && href !== '#' && href.length > 1) {
+                    const target = document.querySelector(href);
+                    if (target) {
+                        target.scrollIntoView({
+                            behavior: 'smooth'
+                        });
+                    }
                 }
             });
         });

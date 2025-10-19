@@ -155,20 +155,16 @@ class ReviewController extends Controller
      */
     public function facultyReviews()
     {
-        $facultyProfile = Auth::user()->facultyProfile;
+        $user = Auth::user();
         
-        if (!$facultyProfile) {
-            return redirect()->route('faculty.profile.setup')
-                           ->with('error', 'Please complete your faculty profile first.');
-        }
-
-        $reviews = FacultyReview::with(['student', 'course'])
-                               ->where('faculty_id', $facultyProfile->id)
+        // Get reviews for this faculty member using user ID (not faculty profile ID)
+        $reviews = FacultyReview::with(['user', 'course'])
+                               ->where('faculty_id', $user->id)
                                ->where('is_approved', true)
                                ->latest()
                                ->paginate(15);
 
-        return view('faculty.reviews', compact('reviews', 'facultyProfile'));
+        return view('faculty.reviews', compact('reviews', 'user'));
     }
 
     /**

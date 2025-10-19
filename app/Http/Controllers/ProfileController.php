@@ -82,8 +82,9 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
 
+
         $validator = Validator::make($request->all(), [
-            'profile_picture' => 'required|image|mimes:jpeg,png,jpg,gif|max:2048'
+            'profile_picture' => 'required|image|mimes:jpeg,jpg,png,gif,webp,bmp,svg|max:4096'
         ]);
 
         if ($validator->fails()) {
@@ -101,6 +102,6 @@ class ProfileController extends Controller
 
         $user->update(['profile_picture' => $path]);
 
-        return redirect()->route('profile')->with('success', 'Profile picture updated successfully!');
+        return redirect()->route('profile.edit')->with('success', 'Profile picture updated successfully!');
     }
 }

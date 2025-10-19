@@ -19,6 +19,8 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'google_id',
+        'avatar',
         'student_id',
         'password',
         'role',
@@ -28,6 +30,8 @@ class User extends Authenticatable
         'profile_picture',
         'phone',
         'address',
+        'google_access_token',
+        'google_refresh_token',
     ];
 
     /**
@@ -78,6 +82,68 @@ class User extends Authenticatable
     }
 
     /**
+     * Calculate the current semester number for a student based on admission date
+     */
+    public function getCurrentSemesterNumber(): int
+    {
+        if (!$this->isStudent() || !$this->admission_semester || !$this->admission_year) {
+            return 1; // Default to first semester
+        }
+
+        $currentDate = now();
+        $currentYear = $currentDate->year;
+        $currentMonth = $currentDate->month;
+        
+        // Determine current semester type based on month
+        $currentSemesterType = '';
+        if ($currentMonth >= 1 && $currentMonth <= 4) {
+            $currentSemesterType = 'Spring';
+        } elseif ($currentMonth >= 5 && $currentMonth <= 8) {
+            $currentSemesterType = 'Summer';
+        } else {
+            $currentSemesterType = 'Fall';
+        }
+
+        // Calculate years difference
+        $yearsDiff = $currentYear - $this->admission_year;
+        
+        // Calculate semester progression within the year
+        $semesterOrder = ['Spring' => 1, 'Summer' => 2, 'Fall' => 3];
+        $admissionOrder = $semesterOrder[$this->admission_semester] ?? 1;
+        $currentOrder = $semesterOrder[$currentSemesterType] ?? 1;
+        
+        // Calculate total semesters completed
+        $totalSemesters = ($yearsDiff * 3) + ($currentOrder - $admissionOrder) + 1;
+        
+        // Ensure semester is within reasonable bounds (1-12 for a 4-year program)
+        return max(1, min(12, $totalSemesters));
+    }
+
+    /**
+     * Get semester details (level and term) from semester number
+     */
+    public function getCurrentSemesterDetails(): array
+    {
+        $semesterNumber = $this->getCurrentSemesterNumber();
+        
+        // Convert semester number to level and term
+        // Level 1: Semesters 1-3, Level 2: Semesters 4-6, etc.
+        $level = ceil($semesterNumber / 3);
+        $term = (($semesterNumber - 1) % 3) + 1;
+        
+        $termNames = [1 => 'Spring', 2 => 'Summer', 3 => 'Fall'];
+        $termName = $termNames[$term] ?? 'Spring';
+        
+        return [
+            'semester_number' => $semesterNumber,
+            'level' => $level,
+            'term' => $term,
+            'term_name' => $termName,
+            'display' => "Level {$level} - {$termName} (Semester {$semesterNumber})"
+        ];
+    }
+
+    /**
      * Get the department that the user belongs to
      */
     public function department()
@@ -91,6 +157,22 @@ class User extends Authenticatable
     public function facultyProfile()
     {
         return $this->hasOne(FacultyProfile::class);
+    }
+
+    /**
+     * Get faculty reviews for this user (when user is a faculty)
+     */
+    public function facultyReviews()
+    {
+        return $this->hasMany(FacultyReview::class, 'faculty_id');
+    }
+
+    /**
+     * Get reviews written by this user (when user is a student)
+     */
+    public function writtenReviews()
+    {
+        return $this->hasMany(FacultyReview::class, 'user_id');
     }
 
     /**

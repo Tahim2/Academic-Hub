@@ -15,6 +15,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'check.role' => \App\Http\Middleware\CheckRole::class,
             'checkRole' => \App\Http\Middleware\CheckRole::class,
             'role' => \App\Http\Middleware\RoleMiddleware::class,
+            'role.routing' => \App\Http\Middleware\RoleBasedRouting::class,
+        ]);
+        
+        // Apply role-based routing to web routes
+        $middleware->web(append: [
+            \App\Http\Middleware\RoleBasedRouting::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

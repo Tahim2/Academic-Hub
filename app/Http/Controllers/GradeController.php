@@ -319,33 +319,78 @@ class GradeController extends Controller
      */
     public function calculateTargetCGPA(Request $request)
     {
-        $request->validate([
-            'target_cgpa' => 'required|numeric|min:0|max:4',
-            'current_cgpa' => 'required|numeric|min:0|max:4',
-            'completed_credits' => 'required|numeric|min:0',
-            'remaining_credits' => 'required|numeric|min:0'
-        ]);
-        
-        $targetCGPA = $request->target_cgpa;
-        $currentCGPA = $request->current_cgpa;
-        $completedCredits = $request->completed_credits;
-        $remainingCredits = $request->remaining_credits;
-        
-        // Calculate required GPA for remaining courses
-        // Formula: (Target * Total Credits) - (Current * Completed Credits) = Required * Remaining Credits
-        $totalCredits = $completedCredits + $remainingCredits;
-        $requiredGradePoints = ($targetCGPA * $totalCredits) - ($currentCGPA * $completedCredits);
-        $requiredGPA = $remainingCredits > 0 ? $requiredGradePoints / $remainingCredits : 0;
-        
-        $achievable = $requiredGPA <= 4.0;
-        
-        return response()->json([
-            'required_gpa' => round($requiredGPA, 2),
-            'achievable' => $achievable,
-            'message' => $achievable 
-                ? "You need an average GPA of " . round($requiredGPA, 2) . " in remaining courses."
-                : "Target CGPA is not achievable with remaining credits."
-        ]);
+        try {
+            $request->validate([
+                'target_cgpa' => 'required|numeric|min:0|max:4',
+                'current_cgpa' => 'required|numeric|min:0|max:4',
+                'completed_credits' => 'required|numeric|min:0',
+                'remaining_credits' => 'required|numeric|min:0'
+            ]);
+            
+            $targetCGPA = $request->target_cgpa;
+            $currentCGPA = $request->current_cgpa;
+            $completedCredits = $request->completed_credits;
+            $remainingCredits = $request->remaining_credits;
+            
+            // Validate input values
+            if ($remainingCredits <= 0) {
+                return response()->json([
+                    'required_gpa' => 0,
+                    'achievable' => false,
+                    'message' => "No remaining credits available. You have already completed your degree requirements."
+                ]);
+            }
+            
+            if ($completedCredits <= 0) {
+                return response()->json([
+                    'required_gpa' => $targetCGPA,
+                    'achievable' => $targetCGPA <= 4.0,
+                    'message' => $targetCGPA <= 4.0 
+                        ? "You need an average GPA of " . number_format($targetCGPA, 2) . " in remaining courses."
+                        : "Target CGPA is not achievable (exceeds maximum GPA of 4.0)."
+                ]);
+            }
+            
+            // Calculate required GPA for remaining courses
+            // Formula: (Target * Total Credits) - (Current * Completed Credits) = Required * Remaining Credits
+            $totalCredits = $completedCredits + $remainingCredits;
+            $requiredGradePoints = ($targetCGPA * $totalCredits) - ($currentCGPA * $completedCredits);
+            $requiredGPA = $requiredGradePoints / $remainingCredits;
+            
+            // Check if target is achievable
+            $achievable = $requiredGPA <= 4.0 && $requiredGPA >= 0;
+            
+            if ($requiredGPA < 0) {
+                return response()->json([
+                    'required_gpa' => 0,
+                    'achievable' => true,
+                    'message' => "Your target CGPA is already achievable with your current performance. You can achieve " . number_format($targetCGPA, 2) . " CGPA with any passing grades."
+                ]);
+            }
+            
+            return response()->json([
+                'required_gpa' => round($requiredGPA, 2),
+                'achievable' => $achievable,
+                'message' => $achievable 
+                    ? "You need an average GPA of " . number_format($requiredGPA, 2) . " in your remaining " . $remainingCredits . " credits to achieve a " . number_format($targetCGPA, 2) . " CGPA."
+                    : "Target CGPA is not achievable. The required GPA (" . number_format($requiredGPA, 2) . ") exceeds the maximum possible GPA of 4.0."
+            ]);
+            
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'required_gpa' => 0,
+                'achievable' => false,
+                'message' => "Invalid input data. Please check your values and try again.",
+                'errors' => $e->errors()
+            ], 422);
+        } catch (\Exception $e) {
+            \Log::error('Target CGPA calculation error: ' . $e->getMessage());
+            return response()->json([
+                'required_gpa' => 0,
+                'achievable' => false,
+                'message' => "An error occurred while calculating target CGPA. Please try again."
+            ], 500);
+        }
     }
     
     /**

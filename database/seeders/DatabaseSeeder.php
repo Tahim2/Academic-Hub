@@ -21,7 +21,7 @@ class DatabaseSeeder extends Seeder
         // ]);
         
         // $this->call([
-        //     // No seeders called - clean database
+        //     CseCoursesSeeder::class,
         // ]);
     }
 }
